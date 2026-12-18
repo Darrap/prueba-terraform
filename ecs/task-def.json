@@ -19,6 +19,15 @@
                 "options": {
                     "enable-ecs-log-metadata": "true"
                 }
+            },
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-group": "/ecs/autoship-log-router",
+                    "awslogs-region": "us-east-1",
+                    "awslogs-stream-prefix": "firelens",
+                    "awslogs-create-group": "true"
+                }
             }
         },
         {
