@@ -4,23 +4,52 @@
     "requiresCompatibilities": [
         "FARGATE"
     ],
-    "cpu": "256",
-    "memory": "512",
+    "cpu": "512",
+    "memory": "1024",
     "executionRoleArn": "arn:aws:iam::463932053173:role/autoship_task",
     "containerDefinitions": [
         {
             "name": "autoship",
             "image": "463932053173.dkr.ecr.us-east-1.amazonaws.com/image-registry:latest",
             "essential": true,
-            "memory": 512,
+            "memory": 768,
             "cpu": 256,
+            "dependsOn": [
+                {
+                    "containerName": "fluent-bit",
+                    "condition": "START"
+                }
+            ],
             "portMappings": [
                 {
                     "containerPort": 80,
                     "hostPort": 80,
                     "protocol": "tcp"
                 }
-            ]
+            ],
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-group": "/ecs/autoship",
+                    "awslogs-region": "us-east-1",
+                    "awslogs-stream-prefix": "nginx"
+                }
+            }
+        },
+        {
+            "name": "fluent-bit",
+            "image": "463932053173.dkr.ecr.us-east-1.amazonaws.com/autoship-fluent-bit:latest",
+            "essential": false,
+            "memory": 256,
+            "cpu": 128,
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-group": "/ecs/fluent-bit",
+                    "awslogs-region": "us-east-1",
+                    "awslogs-stream-prefix": "ecs"
+                }
+            }
         }
     ]
 }

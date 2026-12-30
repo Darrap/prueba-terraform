@@ -1,11 +1,13 @@
 FROM nginx:alpine
-# Eliminar archivos estáticos por defecto de nginx
-RUN rm -rf /usr/share/nginx/html/* 
-# Copiar los archivos de tu app a la carpeta html de nginx
+
+RUN rm -rf /usr/share/nginx/html/* \
+    && rm -f /var/log/nginx/access.log /var/log/nginx/error.log
+
 COPY ./app/ /usr/share/nginx/html
-# Exponer el puerto 80
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
 EXPOSE 80
-# Iniciar servidor nginx
+
 CMD ["nginx", "-g", "daemon off;"]
 
 

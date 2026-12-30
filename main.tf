@@ -1,5 +1,8 @@
 resource "aws_vpc" "autoship" {
-  cidr_block = "10.0.0.0/16"
+  cidr_block           = "10.0.0.0/16"
+  enable_dns_support   = true
+  enable_dns_hostnames = true
+
   tags = {
     Name        = "AutoShip"
     Environment = "Dev"
@@ -54,12 +57,12 @@ resource "aws_route_table" "route_table" {
 
 resource "aws_route_table_association" "public_route_table1" {
   route_table_id = aws_route_table.route_table.id
-  subnet_id = aws_subnet.public_subnet1.id
+  subnet_id      = aws_subnet.public_subnet1.id
 }
 
 resource "aws_route_table_association" "public_route_table2" {
   route_table_id = aws_route_table.route_table.id
-  subnet_id = aws_subnet.public_subnet2.id
+  subnet_id      = aws_subnet.public_subnet2.id
 }
 
 resource "aws_ecr_repository" "image_registry" {
@@ -78,33 +81,42 @@ resource "aws_ecs_cluster" "image_cluster" {
 }
 
 resource "aws_ecs_task_definition" "task" {
-  family                   = "autoship_task"
+  family                   = "autoship-task"
   network_mode             = "awsvpc"
   requires_compatibilities = ["FARGATE"]
-  cpu                      = "256"
-  memory                   = "512"
+  cpu                      = "512"
+  memory                   = "1024"
   execution_role_arn       = "arn:aws:iam::463932053173:role/autoship_task"
   container_definitions    = jsonencode(jsondecode(file("${path.module}/ecs/task-def.json"))["containerDefinitions"])
+
+  depends_on = [
+    aws_ecr_repository.image_registry,
+    aws_ecr_repository.fluent_bit,
+    aws_cloudwatch_log_group.autoship,
+    aws_cloudwatch_log_group.fluent_bit
+  ]
 }
 
 resource "aws_ecs_service" "service" {
-  name = "autoship_service"
-  cluster = aws_ecs_cluster.image_cluster.id
+  name            = "autoship_service"
+  cluster         = aws_ecs_cluster.image_cluster.id
   task_definition = aws_ecs_task_definition.task.arn
-  desired_count = 1
-  launch_type = "FARGATE"
+  desired_count   = 1
+  launch_type     = "FARGATE"
 
   network_configuration {
-    subnets = [aws_subnet.public_subnet1.id, aws_subnet.public_subnet2.id]
-    security_groups = [aws_security_group.ecs_sg.id]
+    subnets          = [aws_subnet.public_subnet1.id, aws_subnet.public_subnet2.id]
+    security_groups  = [aws_security_group.ecs_sg.id]
     assign_public_ip = true
   }
 
   load_balancer {
-    target_group_arn = aws_lb_target_group.autoship_tg.arn 
-    container_name = "autoship"
-    container_port = 80
+    target_group_arn = aws_lb_target_group.autoship_tg.arn
+    container_name   = "autoship"
+    container_port   = 80
   }
+
+  depends_on = [aws_iam_role_policy_attachment.ecs_logs]
 }
 
 resource "aws_alb" "autoship_alb" {
@@ -199,17 +211,17 @@ resource "aws_lb_listener" "http" {
 }
 
 resource "aws_acm_certificate" "cert" {
-  domain_name = "goldgym.work.gd"
-   subject_alternative_names = ["www.goldgym.work.gd"]
-  validation_method = "DNS"
+  domain_name               = "goldgym.work.gd"
+  subject_alternative_names = ["www.goldgym.work.gd"]
+  validation_method         = "DNS"
 }
 
 resource "aws_appautoscaling_target" "autoscale" {
-  max_capacity = 3
-  min_capacity = 1
-  resource_id = "service/${aws_ecs_cluster.image_cluster.name}/${aws_ecs_service.service.name}"
+  max_capacity       = 3
+  min_capacity       = 1
+  resource_id        = "service/${aws_ecs_cluster.image_cluster.name}/${aws_ecs_service.service.name}"
   scalable_dimension = "ecs:service:DesiredCount"
-  service_namespace = "ecs"
+  service_namespace  = "ecs"
 }
 
 resource "aws_iam_policy" "secrets_manager_policy" {
