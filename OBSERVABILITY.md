@@ -21,8 +21,8 @@ standard output and errors.
 1. Ensure IAM Identity Center is enabled in `us-east-1`, then apply the
    Terraform in this repository. This creates the ECR
    repositories, ECS services, private Loki endpoint, and managed Grafana
-   workspace. The first Loki task may fail to pull its image until the workflow
-   publishes it.
+   workspace and its least-privilege workspace role. The first Loki task may
+   fail to pull its image until the workflow publishes it.
 2. Push the application changes to `main`. The app workflow builds Nginx and
    Fluent Bit, then deploys the app task definition. Changes to `Dockerfile.loki`
    or `loki-config.yaml` run the separate Loki workflow and redeploy only Loki.

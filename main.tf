@@ -117,6 +117,10 @@ resource "aws_ecs_service" "service" {
   }
 
   depends_on = [aws_iam_role_policy_attachment.ecs_logs]
+
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
 }
 
 resource "aws_alb" "autoship_alb" {

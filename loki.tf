@@ -165,7 +165,6 @@ resource "aws_ecs_service" "loki_service" {
   service_registries {
     registry_arn   = aws_service_discovery_service.loki.arn
     container_name = "loki"
-    container_port = 3100
   }
 
   depends_on = [aws_lb_listener.loki, aws_iam_role_policy_attachment.ecs_logs]
@@ -224,11 +223,28 @@ resource "aws_security_group_rule" "grafana_to_loki" {
   source_security_group_id = aws_security_group.loki_alb_sg.id
 }
 
+resource "aws_iam_role" "grafana_workspace" {
+  name        = "autoship-grafana-workspace"
+  description = "Workspace role for Amazon Managed Grafana to connect to Loki"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "grafana.amazonaws.com"
+      }
+      Action = "sts:AssumeRole"
+    }]
+  })
+}
+
 resource "aws_grafana_workspace" "autoship" {
   name                     = "autoship-observability"
   account_access_type      = "CURRENT_ACCOUNT"
   authentication_providers = ["AWS_SSO"]
   permission_type          = "SERVICE_MANAGED"
+  role_arn                 = aws_iam_role.grafana_workspace.arn
 
   vpc_configuration {
     subnet_ids         = [aws_subnet.public_subnet1.id, aws_subnet.public_subnet2.id]
