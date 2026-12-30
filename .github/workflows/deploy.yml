@@ -1,6 +1,7 @@
 name: Deploy to Amazon ECS (FARGATE)
 
 on:
+  workflow_dispatch:
   push:
     branches: [ "main" ]
     paths:
@@ -30,7 +31,7 @@ jobs:
   deploy:
     name: Deploy
     runs-on: ubuntu-latest
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
 
     env:
       AWS_REGION: us-east-1
